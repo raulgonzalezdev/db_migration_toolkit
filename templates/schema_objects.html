@@ -25,138 +25,54 @@
                                                     {% endfor %}
                                                 </ul>
                                             </li>
-                                            <li>
-                                                <span class="caret"><i class="fas fa-table"></i> {{ table_name }}</span>
-                                                <ul class="nested">
-                                                    {% for column in table_info.columns %}
-                                                    <li><i class="fas fa-columns"></i> {{ column.name }} ({{ column.type }})</li>
-                                                    {% endfor %}
-                                                </ul>
-                                            </li>
-                                            {% endfor %}
                                         </ul>
                                     </li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% endif %}
+                    {% if schema_items.views %}
+                        <li>
+                            <span class="caret"><i class="fas fa-eye mr-2"></i>Views</span>
+                            <ul class="nested">
+                                {% for view_name, view_info in schema_items.views.items() %}
                                     <li>
-                                        <span class="caret"><i class="fas fa-eye"></i> Views</span>
+                                        <span class="caret"><i class="fas fa-eye mr-2"></i> {{ view_name }}</span>
                                         <ul class="nested">
-                                            {% for view_name, view_info in views.items() %}
-                                            <li>
-                                                <span class="caret"><i class="fas fa-eye"></i> {{ view_name }}</span>
-                                                <ul class="nested">
-                                                    <li><i class="fas fa-file-alt"></i> Definition</li>
-                                                </ul>
-                                            </li>
-                                            {% endfor %}
+                                            <li><i class="fas fa-file-alt mr-2"></i> Definition</li>
                                         </ul>
                                     </li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% endif %}
+                    {% if schema_items.functions %}
+                        <li>
+                            <span class="caret"><i class="fas fa-code mr-2"></i>Functions</span>
+                            <ul class="nested">
+                                {% for func_name, func_info in schema_items.functions.items() %}
                                     <li>
-                                        <span class="caret"><i class="fas fa-code"></i> Functions</span>
+                                        <span class="caret"><i class="fas fa-code mr-2"></i> {{ func_name }}</span>
                                         <ul class="nested">
-                                            {% for func_name, func_info in functions.items() %}
-                                            <li>
-                                                <span class="caret"><i class="fas fa-code"></i> {{ func_name }}</span>
-                                                <ul class="nested">
-                                                    <li><i class="fas fa-keyboard"></i> Return Type: {{ func_info.return_type }}</li>
-                                                    {% if func_info.parameters %}
-                                                    <li>
-                                                        <span class="caret"><i class="fas fa-sliders-h"></i> Parameters</span>
-                                                        <ul class="nested">
-                                                            {% for param in func_info.parameters %}
-                                                            <li><i class="fas fa-keyboard"></i> {{ param.name }} ({{ param.type }})</li>
-                                                            {% endfor %}
-                                                        </ul>
-                                                    </li>
-                                                    {% endif %}
-                                                </ul>
-                                            </li>
-                                            {% endfor %}
+                                            <li><i class="fas fa-keyboard mr-2"></i> Return Type: {{ func_info.return_type }}</li>
+                                            {% if func_info.parameters %}
+                                                <li>
+                                                    <span class="caret"><i class="fas fa-sliders-h mr-2"></i> Parameters</span>
+                                                    <ul class="nested">
+                                                        {% for param in func_info.parameters %}
+                                                            <li><i class="fas fa-keyboard mr-2"></i> {{ param.name }} ({{ param.type }})</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                </li>
+                                            {% endif %}
                                         </ul>
                                     </li>
-                                </ul>
-                            </li>
-                        {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% endif %}
                 </ul>
             </li>
         {% endfor %}
     </ul>
 </div>
-
-<script>
-    var toggler = document.getElementsByClassName("caret");
-    for (var i = 0; i < toggler.length; i++) {
-        toggler[i].addEventListener("click", function() {
-            this.parentElement.querySelector(".nested").classList.toggle("active");
-            this.classList.toggle("caret-down");
-        });
-    }
-
-    var treeItems = document.querySelectorAll('.tree li > span');
-    treeItems.forEach(item => {
-        item.addEventListener('click', function() {
-            treeItems.forEach(i => i.parentElement.classList.remove('selected'));
-            this.parentElement.classList.add('selected');
-        });
-    });
-</script>
-
-<style>
-    .tree, .tree ul {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-    .tree ul {
-        padding-left: 1.5rem;
-        border-left: 1px solid #d1d5db;
-    }
-    .tree li {
-        position: relative;
-        padding-left: 1.5rem;
-        margin-bottom: 0.25rem;
-    }
-    .tree li::before, .tree li::after {
-        content: '';
-        position: absolute;
-        left: 0;
-    }
-    .tree li::before {
-        border-top: 1px solid #d1d5db;
-        top: 0.75rem;
-        width: 1.5rem;
-        height: 0;
-    }
-    .tree li:last-child::after {
-        height: 0.75rem;
-        border-left: 1px solid #d1d5db;
-    }
-    .tree .caret {
-        cursor: pointer;
-        user-select: none; /* Prevent text selection */
-        padding: 2px 0;
-    }
-
-    .tree .caret::before {
-        font-family: "Font Awesome 6 Free";
-        content: "\f0da"; /* fa-chevron-right */
-        font-weight: 900;
-        color: #9ca3af; /* gray-400 */
-        display: inline-block;
-        margin-right: 6px;
-    }
-
-    .tree .caret-down::before {
-        transform: rotate(90deg);
-    }
-
-    .tree .nested {
-        display: none;
-    }
-
-    .tree .active {
-        display: block;
-    }
-
-    .tree li.selected > span {
-        background-color: #dbeafe; /* blue-100 */
-    }
-</style>

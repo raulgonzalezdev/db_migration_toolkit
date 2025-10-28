@@ -3,12 +3,13 @@ import sys
 import yaml
 from pathlib import Path
 from fastapi import FastAPI, Form, Request, APIRouter
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 import psycopg2
 from psycopg2 import sql
 from dotenv import load_dotenv
 import pyodbc
+from fastapi.staticfiles import StaticFiles
 
 from pyway.settings import Settings
 from pyway.info import Info
@@ -22,6 +23,8 @@ from extract_schema import extract_schema
 load_dotenv()
 
 app = FastAPI()
+
+app.mount("/static", StaticFiles(directory="templates/static"), name="static")
 
 migration_router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -78,7 +81,7 @@ async def compare_databases(request: Request):
         "table_differences": diff["changed_tables"]
     })
 
-@migration_router.post("/get-schema-objects", response_class=HTMLResponse)
+@app.post("/get-schema-objects", response_class=HTMLResponse)
 async def get_schema_objects(
     request: Request,
     db_type: str = Form(...),
@@ -131,7 +134,7 @@ async def get_schema_objects(
         }).body.decode("utf-8")
         return {"html": schema_html, "schemas": schema_data.get('schemas', [])}
     except Exception as e:
-        return HTMLResponse(content=f"<p>Error connecting to the database: {e}</p>")
+        return JSONResponse(content={"error": f"Error connecting to the database: {e}"}, status_code=500)
 
 
 @migration_router.post("/query")

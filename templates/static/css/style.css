@@ -1,0 +1,56 @@
+.tree-view ul {
+    padding-left: 1.5rem;
+    border-left: 1px solid #d1d5db;
+}
+.tree-view li {
+    position: relative;
+}
+.tree-view li::before {
+    content: '';
+    position: absolute;
+    top: 0.75rem;
+    left: -0.75rem;
+    width: 0.75rem;
+    height: 1px;
+    background-color: #d1d5db;
+}
+.tab-button.active {
+     border-color: #3b82f6;
+     background-color: #e5e7eb; /* gray-200 */
+     border-bottom-color: transparent;
+ }
+
+    background-color: #f9fafb;
+}
+
+.tree-view .caret {
+    cursor: pointer;
+    user-select: none; /* Prevent text selection */
+}
+
+.tree-view .caret::before {
+    content: "\25B6";
+    color: black;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.tree-view .caret-down::before {
+    transform: rotate(90deg);
+}
+
+.tree-view .nested {
+    display: none;
+}
+
+.tree-view .active {
+    display: block;
+}
+
+.tree-view ul, .tree-view li {
+    list-style-type: none;
+}
+
+.tree-view .selected {
+    background-color: #e5e7eb; /* gray-200 */
+}

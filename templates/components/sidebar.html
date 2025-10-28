@@ -1,0 +1,106 @@
+<div class="w-80 bg-gray-800 text-white p-4 overflow-y-auto">
+    <h2 class="text-xl font-bold mb-4">Database Navigator</h2>
+    <div class="mb-4">
+        <input type="text" id="schema-filter" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" placeholder="Filter objects...">
+    </div>
+    
+    <!-- Source Database -->
+    <div class="mb-4">
+        <button class="w-full text-left bg-gray-700 p-2 rounded-md focus:outline-none" onclick="toggleAccordion('source-accordion')">
+            <i class="fas fa-database mr-2"></i> Source Database
+        </button>
+        <div id="source-accordion" class="hidden mt-2">
+            <form id="source-form" action="/get-schema-objects" method="post">
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <div class="mb-2">
+                        <label for="source_db_type" class="block text-sm font-medium text-gray-300 mb-1">Database Type:</label>
+                        <select name="db_type" id="source_db_type" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white">
+                            <option value="postgresql">PostgreSQL</option>
+                            <option value="sqlserver">SQL Server</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label for="source_user" class="block text-sm font-medium text-gray-300 mb-1">User:</label>
+                        <input type="text" name="user" id="source_user" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ source_user }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="source_password" class="block text-sm font-medium text-gray-300 mb-1">Password:</label>
+                        <input type="password" name="password" id="source_password" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ source_password }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="source_host" class="block text-sm font-medium text-gray-300 mb-1">Host:</label>
+                        <input type="text" name="host" id="source_host" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ source_host }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="source_port" class="block text-sm font-medium text-gray-300 mb-1">Port:</label>
+                        <input type="text" name="port" id="source_port" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ source_port }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="source_db" class="block text-sm font-medium text-gray-300 mb-1">Database Name:</label>
+                        <input type="text" name="db_name" id="source_db" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ source_db }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="source_schema" class="block text-sm font-medium text-gray-300 mb-1">Schema:</label>
+                        <input type="text" name="schema" id="source_schema" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ source_schema }}">
+                    </div>
+                    <input type="hidden" name="db_source" value="source">
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        <i class="fas fa-plug mr-2"></i>Connect
+                    </button>
+                </div>
+            </form>
+            <div id="source-connection-details" class="hidden mt-2"></div>
+            <div id="source-schema-objects" class="mt-4 tree-view"></div>
+        </div>
+    </div>
+
+    <!-- Target Database -->
+    <div class="mb-4">
+        <button class="w-full text-left bg-gray-700 p-2 rounded-md focus:outline-none" onclick="toggleAccordion('target-accordion')">
+            <i class="fas fa-database mr-2"></i> Target Database
+        </button>
+        <div id="target-accordion" class="hidden mt-2">
+            <form id="target-form" action="/get-schema-objects" method="post">
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <div class="mb-2">
+                        <label for="target_db_type" class="block text-sm font-medium text-gray-300 mb-1">Database Type:</label>
+                        <select name="db_type" id="target_db_type" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white">
+                            <option value="postgresql">PostgreSQL</option>
+                            <option value="sqlserver">SQL Server</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label for="target_user" class="block text-sm font-medium text-gray-300 mb-1">User:</label>
+                        <input type="text" name="user" id="target_user" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ target_user }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="target_password" class="block text-sm font-medium text-gray-300 mb-1">Password:</label>
+                        <input type="password" name="password" id="target_password" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ target_password }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="target_host" class="block text-sm font-medium text-gray-300 mb-1">Host:</label>
+                        <input type="text" name="host" id="target_host" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ target_host }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="target_port" class="block text-sm font-medium text-gray-300 mb-1">Port:</label>
+                        <input type="text" name="port" id="target_port" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ target_port }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="target_db" class="block text-sm font-medium text-gray-300 mb-1">Database Name:</label>
+                        <input type="text" name="db_name" id="target_db" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ target_db }}">
+                    </div>
+                    <div class="mb-2">
+                        <label for="target_schema" class="block text-sm font-medium text-gray-300 mb-1">Schema:</label>
+                        <input type="text" name="schema" id="target_schema" class="w-full p-2 bg-gray-600 border border-gray-500 rounded-md text-white" value="{{ target_schema }}">
+                    </div>
+                    <input type="hidden" name="db_source" value="target">
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        <i class="fas fa-plug mr-2"></i>Connect
+                    </button>
+                </div>
+            </form>
+            <div id="target-connection-details" class="hidden mt-2"></div>
+            <div id="target-schema-objects" class="mt-4 tree-view"></div>
+        </div>
+    </div>
+</div>
