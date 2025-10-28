@@ -4,81 +4,266 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Database Migration Toolkit</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            margin: 2em;
-        }
-        form {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1em;
-        }
-        .form-section {
-            border: 1px solid #ccc;
-            padding: 1em;
-            border-radius: 5px;
-        }
-        label {
-            display: block;
-            margin-bottom: 0.5em;
-        }
-        input, select {
-            width: 100%;
-            padding: 0.5em;
-            box-sizing: border-box;
-        }
-        button {
-            grid-column: span 2;
-            padding: 1em;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-    </style>
+        <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    
 </head>
-<body>
-    <h1>Database Migration Toolkit</h1>
-    <form action="/migrate" method="post">
-        <div class="form-section">
-            <h2>Source Database</h2>
-            <label for="source_db_type">Database Type:</label>
-            <select name="source_db_type" id="source_db_type">
-                <option value="postgresql">PostgreSQL</option>
-                <option value="sqlserver">SQL Server</option>
-            </select>
-            <label for="source_user">User:</label>
-            <input type="text" name="source_user" id="source_user">
-            <label for="source_password">Password:</label>
-            <input type="password" name="source_password" id="source_password">
-            <label for="source_host">Host:</label>
-            <input type="text" name="source_host" id="source_host">
-            <label for="source_port">Port:</label>
-            <input type="text" name="source_port" id="source_port">
-            <label for="source_db_name">Database Name:</label>
-            <input type="text" name="source_db_name" id="source_db_name">
+<body class="bg-gray-100 text-gray-800">
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold mb-8">Database Migration Toolkit</h1>
+
+        <div class="mb-4 border-b border-gray-200">
+            <ul class="flex flex-wrap -mb-px text-sm font-medium text-center" id="myTab" data-tabs-toggle="#myTabContent" role="tablist">
+                <li class="mr-2" role="presentation">
+                    <button class="inline-block p-4 border-b-2 rounded-t-lg" id="source-tab" data-tabs-target="#source" type="button" role="tab" aria-controls="source" aria-selected="false">Source Database</button>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <button class="inline-block p-4 border-b-2 rounded-t-lg" id="target-tab" data-tabs-target="#target" type="button" role="tab" aria-controls="target" aria-selected="false">Target Database</button>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <button class="inline-block p-4 border-b-2 rounded-t-lg" id="comparison-tab" data-tabs-target="#comparison" type="button" role="tab" aria-controls="comparison" aria-selected="false">Comparison</button>
+                </li>
+                <li class="mr-2" role="presentation">
+                   <button class="inline-block p-4 border-b-2 rounded-t-lg" id="query-tab" data-tabs-target="#query" type="button" role="tab" aria-controls="query" aria-selected="false">Query</button>
+                </li>
+             </ul>
+         </div>
+         <div id="myTabContent">
+            <div class="hidden p-4 rounded-lg bg-gray-50" id="source" role="tabpanel" aria-labelledby="source-tab">
+                <form id="source-form" action="/get-schema-objects" method="post">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-semibold mb-6">Source Database</h2>
+                        <div class="mb-4">
+                            <label for="source_db_type" class="block text-sm font-medium text-gray-900 mb-2">Database Type:</label>
+                            <select name="db_type" id="source_db_type" class="w-full p-2 border border-gray-300 rounded-md">
+                                <option value="postgresql">PostgreSQL</option>
+                                <option value="sqlserver">SQL Server</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="source_user" class="block text-sm font-medium text-gray-900 mb-2">User:</label>
+                            <input type="text" name="user" id="source_user" class="w-full p-2 border border-gray-300 rounded-md" value="{{ source_user }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="source_password" class="block text-sm font-medium text-gray-900 mb-2">Password:</label>
+                            <input type="password" name="password" id="source_password" class="w-full p-2 border border-gray-300 rounded-md" value="{{ source_password }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="source_host" class="block text-sm font-medium text-gray-900 mb-2">Host:</label>
+                            <input type="text" name="host" id="source_host" class="w-full p-2 border border-gray-300 rounded-md" value="{{ source_host }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="source_port" class="block text-sm font-medium text-gray-900 mb-2">Port:</label>
+                            <input type="text" name="port" id="source_port" class="w-full p-2 border border-gray-300 rounded-md" value="{{ source_port }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="source_db" class="block text-sm font-medium text-gray-900 mb-2">Database Name:</label>
+                            <input type="text" name="db_name" id="source_db" class="w-full p-2 border border-gray-300 rounded-md" value="{{ source_db }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="source_schema" class="block text-sm font-medium text-gray-900 mb-2">Schema:</label>
+                            <input type="text" name="schema" id="source_schema" class="w-full p-2 border border-gray-300 rounded-md" value="{{ source_schema }}">
+                        </div>
+                        <input type="hidden" name="db_source" value="source">
+                        <button type="submit" class="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Connect</button>
+                    </div>
+                </form>
+                <div id="source-schema-objects" class="mt-8"></div>
+            </div>
+            <div class="hidden p-4 rounded-lg bg-gray-50" id="target" role="tabpanel" aria-labelledby="target-tab">
+                <form id="target-form" action="/get-schema-objects" method="post">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-semibold mb-6">Target Database</h2>
+                        <div class="mb-4">
+                            <label for="target_db_type" class="block text-sm font-medium text-gray-900 mb-2">Database Type:</label>
+                            <select name="db_type" id="target_db_type" class="w-full p-2 border border-gray-300 rounded-md">
+                                <option value="postgresql">PostgreSQL</option>
+                                <option value="sqlserver">SQL Server</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="target_user" class="block text-sm font-medium text-gray-900 mb-2">User:</label>
+                            <input type="text" name="user" id="target_user" class="w-full p-2 border border-gray-300 rounded-md" value="{{ target_user }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="target_password" class="block text-sm font-medium text-gray-900 mb-2">Password:</label>
+                            <input type="password" name="password" id="target_password" class="w-full p-2 border border-gray-300 rounded-md" value="{{ target_password }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="target_host" class="block text-sm font-medium text-gray-900 mb-2">Host:</label>
+                            <input type="text" name="host" id="target_host" class="w-full p-2 border border-gray-300 rounded-md" value="{{ target_host }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="target_port" class="block text-sm font-medium text-gray-900 mb-2">Port:</label>
+                            <input type="text" name="port" id="target_port" class="w-full p-2 border border-gray-300 rounded-md" value="{{ target_port }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="target_db" class="block text-sm font-medium text-gray-900 mb-2">Database Name:</label>
+                            <input type="text" name="db_name" id="target_db" class="w-full p-2 border border-gray-300 rounded-md" value="{{ target_db }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="target_schema" class="block text-sm font-medium text-gray-900 mb-2">Schema:</label>
+                            <input type="text" name="schema" id="target_schema" class="w-full p-2 border border-gray-300 rounded-md" value="{{ target_schema }}">
+                        </div>
+                        <input type="hidden" name="db_source" value="target">
+                        <button type="submit" class="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Connect</button>
+                    </div>
+                </form>
+                <div id="target-schema-objects" class="mt-8"></div>
+            </div>
+            <div class="hidden p-4 rounded-lg bg-gray-50" id="comparison" role="tabpanel" aria-labelledby="comparison-tab">
+                <form id="compare-form" action="/compare" method="post">
+                    <button type="submit" class="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Compare Schemas</button>
+                </form>
+                <div id="comparison-results" class="mt-8"></div>
+            </div>
+            <div class="hidden p-4 rounded-lg bg-gray-50" id="query" role="tabpanel" aria-labelledby="query-tab">
+                <form id="query-form" action="/query" method="post">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-semibold mb-6">Database Query</h2>
+                        <div class="mb-4">
+                            <label for="query_db_source" class="block text-sm font-medium text-gray-900 mb-2">Database:</label>
+                            <select name="db_source" id="query_db_source" class="w-full p-2 border border-gray-300 rounded-md">
+                                <option value="source">Source</option>
+                                <option value="target">Target</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="query_schema" class="block text-sm font-medium text-gray-900 mb-2">Schema:</label>
+                            <select name="schema" id="query_schema" class="w-full p-2 border border-gray-300 rounded-md">
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="sql_query" class="block text-sm font-medium text-gray-900 mb-2">SQL Query:</label>
+                            <textarea name="sql_query" id="sql_query" rows="10" class="w-full p-2 border border-gray-300 rounded-md"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Execute Query</button>
+                    </div>
+                </form>
+                <div id="query-results" class="mt-8"></div>
+            </div>
         </div>
-        <div class="form-section">
-            <h2>Target Database</h2>
-            <label for="target_db_type">Database Type:</label>
-            <select name="target_db_type" id="target_db_type">
-                <option value="postgresql">PostgreSQL</option>
-                <option value="sqlserver">SQL Server</option>
-            </select>
-            <label for="target_user">User:</label>
-            <input type="text" name="target_user" id="target_user">
-            <label for="target_password">Password:</label>
-            <input type="password" name="target_password" id="target_password">
-            <label for="target_host">Host:</label>
-            <input type="text" name="target_host" id="target_host">
-            <label for="target_port">Port:</label>
-            <input type="text" name="target_port" id="target_port">
-            <label for="target_db_name">Database Name:</label>
-            <input type="text" name="target_db_name" id="target_db_name">
+    </div>
+    <script src="https://unpkg.com/flowbite@1.5.1/dist/flowbite.js"></script>
+    <script>
+        document.getElementById('source-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const formData = new FormData(this);
+            const response = await fetch('/get-schema-objects', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            document.getElementById('source-schema-objects').innerHTML = data.html;
+
+            const schemaSelect = document.getElementById('query_schema');
+            schemaSelect.innerHTML = '';
+            if (data.schemas) {
+                data.schemas.forEach(schema => {
+                    const option = document.createElement('option');
+                    option.value = schema;
+                    option.textContent = schema;
+                    schemaSelect.appendChild(option);
+                });
+            }
+        });
+
+        document.getElementById('target-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const formData = new FormData(this);
+            const response = await fetch('/get-schema-objects', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            document.getElementById('target-schema-objects').innerHTML = data.html;
+
+            const schemaSelect = document.getElementById('query_schema');
+            schemaSelect.innerHTML = '';
+            if (data.schemas) {
+                data.schemas.forEach(schema => {
+                    const option = document.createElement('option');
+                    option.value = schema;
+                    option.textContent = schema;
+                    schemaSelect.appendChild(option);
+                });
+            }
+        });
+
+        document.getElementById('compare-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const response = await fetch('/compare', {
+                method: 'POST'
+            });
+            const html = await response.text();
+            document.getElementById('comparison-results').innerHTML = html;
+        });
+
+        document.getElementById('query-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const formData = new FormData(this);
+            const response = await fetch('/query', {
+                method: 'POST',
+                body: formData
+            });
+            const html = await response.text();
+            document.getElementById('query-results').innerHTML = html;
+        });
+     </script>
+     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#query-results-table').DataTable();
+        });
+        function generateQuery(tableName) {
+            const queryTextArea = document.getElementById('sql-query');
+            queryTextArea.value = `SELECT * FROM ${tableName} LIMIT 10;`;
+        }
+    </script>
+</body>
+ </html>
+    <div class="flex border-b">
+        <button class="py-2 px-4 text-gray-500 border-b-2 font-medium capitalize" onclick="changeTab(event, 'database-comparison')">
+            Database Comparison
+        </button>
+        <button class="py-2 px-4 text-gray-500 border-b-2 font-medium capitalize" onclick="changeTab(event, 'migrations')">
+            Migrations
+        </button>
+    </div>
+
+    <div id="database-comparison" class="tab-content p-4">
+        <div class="flex space-x-4 mb-4">
+            <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded" onclick="runMigrationCommand('info')">
+                Migration Info
+            </button>
+            <button class="bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded" onclick="runMigrationCommand('validate')">
+                Validate Migrations
+            </button>
+            <button class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded" onclick="runMigrationCommand('migrate')">
+                Run Migrations
+            </button>
         </div>
-        <button type="submit">Compare Schemas</button>
-    </form>
+        <div id="migration-results" class="border rounded p-4 bg-gray-50">
+            <!-- Migration results will be displayed here -->
+        </div>
+    </div>
+
+    <script>
+        function runMigrationCommand(command) {
+            fetch(`/migrations/${command}`,
+             {
+                method: 'POST',
+            })
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById('migration-results').innerHTML = data;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('migration-results').innerHTML = `<p>Error: ${error}</p>`;
+            });
+        }
+    </script>
 </body>
 </html>

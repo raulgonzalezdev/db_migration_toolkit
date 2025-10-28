@@ -1,7 +1,5 @@
-sqlalchemy
-psycopg2-binary
-pyodbc
 fastapi
-uvicorn[standard]
-python-multipart
+uvicorn
+psycopg2-binary
 jinja2
+pyway

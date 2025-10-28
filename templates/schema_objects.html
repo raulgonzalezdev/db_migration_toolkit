@@ -1,0 +1,66 @@
+<div id="schema-tree" class="p-4 bg-white rounded-lg shadow-md">
+    <ul class="tree">
+        {% for table_name, table_data in schema_data.tables.items() %}
+        <li>
+            <span class="caret">{{ table_name }}</span> <button onclick="generateQuery('{{ table_name }}')" class="ml-2 bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-2 rounded text-xs">Generate Query</button>
+            <ul class="nested">
+                <li><span class="caret">Columns</span>
+                    <ul class="nested">
+                        {% for column in table_data.columns %}
+                        <li>{{ column.name }} ({{ column.type }})</li>
+                        {% endfor %}
+                    </ul>
+                </li>
+                <li><span class="caret">Constraints</span>
+                    <ul class="nested">
+                        {% for constraint in table_data.constraints %}
+                        <li>{{ constraint.name }} ({{ constraint.type }})</li>
+                        {% endfor %}
+                    </ul>
+                </li>
+            </ul>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+
+<script>
+    var toggler = document.getElementsByClassName("caret");
+    for (var i = 0; i < toggler.length; i++) {
+        toggler[i].addEventListener("click", function() {
+            this.parentElement.querySelector(".nested").classList.toggle("active");
+            this.classList.toggle("caret-down");
+        });
+    }
+</script>
+
+<style>
+    .tree ul {
+        list-style-type: none;
+        padding-left: 1rem;
+    }
+
+    .tree .caret {
+        cursor: pointer;
+        user-select: none; /* Prevent text selection */
+    }
+
+    .tree .caret::before {
+        content: "\25B6";
+        color: black;
+        display: inline-block;
+        margin-right: 6px;
+    }
+
+    .tree .caret-down::before {
+        transform: rotate(90deg);
+    }
+
+    .tree .nested {
+        display: none;
+    }
+
+    .tree .active {
+        display: block;
+    }
+</style>

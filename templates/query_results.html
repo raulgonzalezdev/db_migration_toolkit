@@ -1,0 +1,30 @@
+<div class="bg-white p-6 rounded-lg shadow-md mt-8">
+    <h3 class="text-xl font-semibold mb-4">Query Results</h3>
+    <div class="mb-4">
+        <p class="font-mono bg-gray-100 p-4 rounded-md">{{ query }}</p>
+    </div>
+    {% if columns %}
+        <div class="overflow-x-auto">
+            <table id="query-results-table" class="min-w-full bg-white border border-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        {% for column in columns %}
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for row in results %}
+                        <tr>
+                            {% for cell in row %}
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ cell }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-gray-500">No results returned for the query.</p>
+    {% endif %}
+</div>

@@ -2,19 +2,16 @@
 <html>
 <head>
     <title>Generated Migration Script</title>
-    <style>
-        body { font-family: sans-serif; }
-        textarea { width: 100%; height: 400px; }
-        .container { width: 80%; margin: auto; }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+
 </head>
-<body>
-    <div class="container">
-        <h1>Generated Migration Script</h1>
+<body class="bg-gray-100 text-gray-800">
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold mb-8">Generated Migration Script</h1>
         <form action="/execute-migration" method="post">
-            <textarea name="sql_script">{{ sql_script }}</textarea>
+            <textarea name="sql_script" class="w-full h-96 p-4 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">{{ sql_script }}</textarea>
             <br>
-            <input type="submit" value="Execute Migration">
+            <input type="submit" value="Execute Migration" class="mt-4 w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
         </form>
     </div>
 </body>

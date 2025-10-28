@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Migration Script</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold mb-8">Generated Migration Script</h1>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <form action="/execute-migration" method="post">
+                <div class="mb-4">
+                    <label for="sql_script" class="block text-sm font-medium text-gray-700">Migration Script</label>
+                    <textarea id="sql_script" name="sql_script" rows="20" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">{{ migration_script }}</textarea>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Execute Migration</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

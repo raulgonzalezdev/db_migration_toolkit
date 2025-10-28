@@ -4,101 +4,126 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Migration Results</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            margin: 2em;
-        }
-        .results-section {
-            margin-bottom: 2em;
-        }
-        h2 {
-            border-bottom: 1px solid #ccc;
-            padding-bottom: 0.5em;
-        }
-        ul {
-            list-style-type: none;
-            padding: 0;
-        }
-        li {
-            background-color: #f4f4f4;
-            padding: 0.5em;
-            margin-bottom: 0.5em;
-            border-radius: 3px;
-        }
-        .table-diff {
-            border: 1px solid #ddd;
-            padding: 1em;
-            margin-bottom: 1em;
-            border-radius: 5px;
-        }
-        button {
-            padding: 1em;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+
 </head>
-<body>
-    <h1>Migration Results</h1>
+<body class="bg-gray-100 text-gray-800">
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold mb-8">Database Migration Toolkit</h1>
 
-    <form action="/generate-migration" method="post">
-        <div class="results-section">
-            <h2>New Tables (in source, not in target)</h2>
-            <ul>
-                {% for table in new_tables %}
-                <li><input type="checkbox" name="new_tables" value="{{ table }}" checked> {{ table }}</li>
-                {% endfor %}
+        <div class="mb-4 border-b border-gray-200">
+            <ul class="flex flex-wrap -mb-px text-sm font-medium text-center" id="myTab" data-tabs-toggle="#myTabContent" role="tablist">
+                <li class="mr-2" role="presentation">
+                    <button class="inline-block p-4 border-b-2 rounded-t-lg" id="source-tab" data-tabs-target="#source" type="button" role="tab" aria-controls="source" aria-selected="false">Source Database</button>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <button class="inline-block p-4 border-b-2 rounded-t-lg" id="target-tab" data-tabs-target="#target" type="button" role="tab" aria-controls="target" aria-selected="false">Target Database</button>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <button class="inline-block p-4 border-b-2 rounded-t-lg" id="comparison-tab" data-tabs-target="#comparison" type="button" role="tab" aria-controls="comparison" aria-selected="true">Comparison</button>
+                </li>
             </ul>
         </div>
-
-        <div class="results-section">
-            <h2>Missing Tables (in target, not in source)</h2>
-            <ul>
-                {% for table in missing_tables %}
-                <li><input type="checkbox" name="missing_tables" value="{{ table }}" checked> {{ table }}</li>
-                {% endfor %}
-            </ul>
-        </div>
-
-        <div class="results-section">
-            <h2>Changed Tables</h2>
-            {% for table_name, diff in changed_tables.items() %}
-                <div class="table-diff">
-                    <h3><input type="checkbox" name="changed_tables" value="{{ table_name }}" checked> {{ table_name }}</h3>
-                    {% if diff.new_columns %}
-                        <h4>New Columns</h4>
-                        <ul>
-                            {% for col in diff.new_columns %}
-                            <li><input type="checkbox" name="{{ table_name }}_new_columns" value="{{ col.name }}" checked> {{ col.name }} ({{ col.type }})</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                    {% if diff.missing_columns %}
-                        <h4>Missing Columns</h4>
-                        <ul>
-                            {% for col in diff.missing_columns %}
-                            <li><input type="checkbox" name="{{ table_name }}_missing_columns" value="{{ col.name }}" checked> {{ col.name }} ({{ col.type }})</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                    {% if diff.changed_columns %}
-                        <h4>Changed Columns</h4>
-                        <ul>
-                            {% for col in diff.changed_columns %}
-                            <li><input type="checkbox" name="{{ table_name }}_changed_columns" value="{{ col.column_name }}" checked> {{ col.column_name }} ({{ col.source_type }} vs {{ col.target_type }})</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
+        <div id="myTabContent">
+            <div class="hidden p-4 rounded-lg bg-gray-50" id="source" role="tabpanel" aria-labelledby="source-tab">
+                <p>Source database objects will be displayed here.</p>
+            </div>
+            <div class="hidden p-4 rounded-lg bg-gray-50" id="target" role="tabpanel" aria-labelledby="target-tab">
+                <p>Target database objects will be displayed here.</p>
+            </div>
+            <div class="p-4 rounded-lg bg-gray-50" id="comparison" role="tabpanel" aria-labelledby="comparison-tab">
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <h2 class="text-2xl font-semibold mb-6">Comparison Results</h2>
+                    <div id="comparison-results-container">
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4">New Tables (in source, not in target)</h3>
+                            <ul class="list-disc list-inside">
+                                {% for table in new_tables %}
+                                    <li>{{ table }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4">Missing Tables (in target, not in source)</h3>
+                            <ul class="list-disc list-inside">
+                                {% for table in missing_tables %}
+                                    <li>{{ table }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-4">Changed Tables</h3>
+                            <div id="tree"></div>
+                        </div>
+                    </div>
                 </div>
-            {% endfor %}
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-semibold mb-6">Generate Migration</h2>
+                    <form action="/generate-migration" method="post">
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4">New Tables</h3>
+                            {% for table in new_tables %}
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="selected_tables" value="new:{{ table }}" class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                                    <label for="{{ table }}" class="ml-2 block text-sm text-gray-900">{{ table }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4">Missing Tables</h3>
+                            {% for table in missing_tables %}
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="selected_tables" value="missing:{{ table }}" class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                                    <label for="{{ table }}" class="ml-2 block text-sm text-gray-900">{{ table }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4">Changed Tables</h3>
+                            {% for table, diffs in changed_tables.items() %}
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="selected_tables" value="changed:{{ table }}" class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                                    <label for="{{ table }}" class="ml-2 block text-sm text-gray-900">{{ table }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="w-full bg-green-600 text-white py-3 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">Generate Migration</button>
+                    </form>
+                </div>
+            </div>
         </div>
+    </div>
 
-        <button type="submit">Generate Migration</button>
-    </form>
+    <script src="https://unpkg.com/flowbite@1.5.1/dist/flowbite.js"></script>
+    <script>
+        const अंतर = {{ table_differences | tojson }};
+        const tree = document.getElementById('tree');
 
+        function createTreeView(data, parentElement) {
+            for (const tableName in data) {
+                const details = document.createElement('details');
+                details.className = 'mb-2';
+
+                const summary = document.createElement('summary');
+                summary.className = 'cursor-pointer font-semibold';
+                summary.textContent = tableName;
+                details.appendChild(summary);
+
+                const diffList = document.createElement('ul');
+                diffList.className = 'list-disc list-inside ml-4 mt-2';
+
+                for (const diff of data[tableName]) {
+                    const listItem = document.createElement('li');
+                    listItem.textContent = diff;
+                    diffList.appendChild(listItem);
+                }
+
+                details.appendChild(diffList);
+                parentElement.appendChild(details);
+            }
+        }
+
+        createTreeView(अंतर, tree);
+    </script>
 </body>
 </html>
