@@ -37,6 +37,47 @@ def extract_schema(host, port, user, password, dbname, schema='public'):
         
         schema_data['tables'] = tables
 
+        # Extract views
+        cursor.execute("""
+            SELECT table_name, view_definition
+            FROM information_schema.views
+            WHERE table_schema = %s;
+        """, (schema,))
+        
+        views = {}
+        for view_name, view_definition in cursor.fetchall():
+            views[view_name] = {'name': view_name, 'definition': view_definition}
+        
+        schema_data['views'] = views
+
+        # Extract functions
+        cursor.execute("""
+            SELECT routine_name, data_type
+            FROM information_schema.routines
+            WHERE specific_schema = %s;
+        """, (schema,))
+        
+        functions = {}
+        for function_name, return_type in cursor.fetchall():
+            if function_name not in functions:
+                functions[function_name] = {'name': function_name, 'return_type': return_type, 'parameters': []}
+
+        # Extract function parameters
+        cursor.execute("""
+            SELECT specific_name, parameter_name, data_type
+            FROM information_schema.parameters
+            WHERE specific_schema = %s;
+        """, (schema,))
+
+        for specific_name, param_name, param_type in cursor.fetchall():
+            # This is a simplified way to match functions; a more robust solution might be needed
+            for func_name, func_data in functions.items():
+                if specific_name.startswith(func_name):
+                    func_data['parameters'].append({'name': param_name, 'type': param_type})
+                    break
+        
+        schema_data['functions'] = functions
+
         return schema_data
 
     except psycopg2.Error as e:

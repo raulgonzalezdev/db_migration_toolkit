@@ -8,6 +8,7 @@ from fastapi.templating import Jinja2Templates
 import psycopg2
 from psycopg2 import sql
 from dotenv import load_dotenv
+import pyodbc
 
 from pyway.settings import Settings
 from pyway.info import Info
@@ -52,14 +53,14 @@ async def read_root(request: Request):
 @migration_router.post("/compare", response_class=HTMLResponse)
 async def compare_databases(request: Request):
     global comparison_data, last_comparison_schemas
-    source_conn = comparison_data.get("source")
-    target_conn = comparison_data.get("target")
+    source_conn_details = comparison_data.get("source")
+    target_conn_details = comparison_data.get("target")
 
-    if not source_conn or not target_conn:
+    if not source_conn_details or not target_conn_details:
         return HTMLResponse(content="<p>Please connect to both source and target databases first.</p>")
 
-    source_schema_data = extract_schema(**source_conn)
-    target_schema_data = extract_schema(**target_conn)
+    source_schema_data = extract_schema(**source_conn_details['conn_details'], schema=source_conn_details['schema'])
+    target_schema_data = extract_schema(**target_conn_details['conn_details'], schema=target_conn_details['schema'])
 
     last_comparison_schemas = {
         "source": source_schema_data,
@@ -87,7 +88,7 @@ async def get_schema_objects(
     password: str = Form(...),
     db_name: str = Form(...),
     schema: str = Form(...),
-    db_source: str = Form(...), # 'source' or 'target'
+    db_source: str = Form(...),  # 'source' or 'target'
 ):
     global comparison_data
     conn_details = {
@@ -96,16 +97,42 @@ async def get_schema_objects(
         "user": user,
         "password": password,
         "dbname": db_name,
-        "schema": schema
     }
-    comparison_data[db_source] = conn_details
+
+    # Close existing connection if any
+    if db_source in comparison_data and comparison_data[db_source].get('conn'):
+        try:
+            comparison_data[db_source]['conn'].close()
+        except Exception:
+            pass  # Ignore errors on closing
 
     try:
+        if db_type == 'postgresql':
+            conn = psycopg2.connect(**conn_details)
+        elif db_type == 'sqlserver':
+            conn_str = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={host},{port};DATABASE={db_name};UID={user};PWD={password}'
+            conn = pyodbc.connect(conn_str, autocommit=False)
+        else:
+            return HTMLResponse(content=f"<p>Unsupported database type: {db_type}</p>", status_code=400)
+
+        comparison_data[db_source] = {
+            'conn': conn,
+            'conn_details': conn_details,
+            'db_type': db_type,
+            'schema': schema
+        }
+        
         schema_data = extract_schema(host, port, user, password, db_name, schema)
-        schema_html = templates.TemplateResponse("schema_objects.html", {"request": request, "schema_data": schema_data}).body.decode("utf-8")
+        schema_html = templates.TemplateResponse("schema_objects.html", {
+            "request": request, 
+            "schema_data": schema_data,
+            "views": schema_data.get('views', {}),
+            "functions": schema_data.get('functions', {})
+        }).body.decode("utf-8")
         return {"html": schema_html, "schemas": schema_data.get('schemas', [])}
     except Exception as e:
         return HTMLResponse(content=f"<p>Error connecting to the database: {e}</p>")
+
 
 @migration_router.post("/query")
 async def query_database(
@@ -114,37 +141,76 @@ async def query_database(
     sql_query: str = Form(...),
     schema: str = Form(...)
 ):
-    if db_source not in comparison_data or 'conn_details' not in comparison_data[db_source]:
+    if db_source not in comparison_data or 'conn' not in comparison_data[db_source]:
         return HTMLResponse(content="<div class='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative' role='alert'><strong class='font-bold'>Error:</strong><span class='block sm:inline'> Database connection not established. Please connect to the database first.</span></div>", status_code=400)
 
-    conn_details = comparison_data[db_source]['conn_details']
-    db_type = conn_details['db_type']
+    conn = comparison_data[db_source]['conn']
+    db_type = comparison_data[db_source]['db_type']
 
     try:
-        if db_type == 'postgresql':
-            conn = psycopg2.connect(**conn_details)
-        elif db_type == 'sqlserver':
-            conn = pyodbc.connect(**conn_details)
-        else:
-            return HTMLResponse(content="<div class='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative' role='alert'><strong class='font-bold'>Error:</strong><span class='block sm:inline'> Unsupported database type.</span></div>", status_code=400)
-
         cursor = conn.cursor()
-        cursor.execute(f"SET search_path TO {schema}")
+        if db_type == 'postgresql':
+            cursor.execute(f"SET search_path TO {schema}")
+        
         cursor.execute(sql_query)
         
+        # For SELECT statements, fetch results
         if cursor.description:
             columns = [desc[0] for desc in cursor.description]
             results = cursor.fetchall()
-        else:
+        else: # For non-SELECT statements (INSERT, UPDATE, DELETE, etc.)
             columns = []
             results = []
+            try:
+                # For some drivers/DBs, rowcount is not reliable for non-SELECT
+                status_message = f"Query executed successfully. {cursor.rowcount} rows affected."
+                columns = ["status"]
+                results = [[status_message]]
+            except Exception:
+                # If rowcount is not available, just show a success message
+                columns = ["status"]
+                results = [["Query executed successfully."]]
 
-        conn.close()
 
-        return templates.TemplateResponse("query_results.html", {"request": request, "columns": columns, "results": results, "query": sql_query})
+        # DO NOT close the connection here to maintain the transaction
+        # conn.close() 
+
+        return format_query_results_as_datatable(columns, results)
 
     except Exception as e:
-        return HTMLResponse(content=f"<div class='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative' role='alert'><strong class='font-bold'>Error executing query:</strong><span class='block sm:inline'> {e}</span></div>", status_code=400)
+        # In case of an error, we should probably rollback the transaction
+        return templates.TemplateResponse("query_results.html", {"request": request, "columns": columns, "results": results})
+
+def format_query_results_as_datatable(columns, results):
+    """Formats query results for use with DataTables."""
+    return {
+        "columns": [{"title": col} for col in columns],
+        "data": results
+    }
+
+@app.post("/migrations/commit")
+async def commit_transaction(request: Request, db_source: str = Form(...)):
+    if db_source not in comparison_data or 'conn' not in comparison_data[db_source]:
+        return HTMLResponse(content="<p>Database not connected.</p>", status_code=400)
+    
+    conn = comparison_data[db_source]['conn']
+    try:
+        conn.commit()
+        return HTMLResponse(content="<p>Commit successful.</p>")
+    except Exception as e:
+        return HTMLResponse(content=f"<p>Error during commit: {e}</p>", status_code=500)
+
+@migration_router.post("/rollback")
+async def rollback_transaction(request: Request, db_source: str = Form(...)):
+    if db_source not in comparison_data or 'conn' not in comparison_data[db_source]:
+        return HTMLResponse(content="<p>Database not connected.</p>", status_code=400)
+    
+    conn = comparison_data[db_source]['conn']
+    try:
+        conn.rollback()
+        return HTMLResponse(content="<p>Rollback successful.</p>")
+    except Exception as e:
+        return HTMLResponse(content=f"<p>Error during rollback: {e}</p>", status_code=500)
 
 
 @migration_router.post("/generate-migration")
