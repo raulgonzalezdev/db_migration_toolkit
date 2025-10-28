@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Migration Results</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 2em;
+        }
+        .results-section {
+            margin-bottom: 2em;
+        }
+        h2 {
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 0.5em;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        li {
+            background-color: #f4f4f4;
+            padding: 0.5em;
+            margin-bottom: 0.5em;
+            border-radius: 3px;
+        }
+        .table-diff {
+            border: 1px solid #ddd;
+            padding: 1em;
+            margin-bottom: 1em;
+            border-radius: 5px;
+        }
+        button {
+            padding: 1em;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Migration Results</h1>
+
+    <form action="/generate-migration" method="post">
+        <div class="results-section">
+            <h2>New Tables (in source, not in target)</h2>
+            <ul>
+                {% for table in new_tables %}
+                <li><input type="checkbox" name="new_tables" value="{{ table }}" checked> {{ table }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="results-section">
+            <h2>Missing Tables (in target, not in source)</h2>
+            <ul>
+                {% for table in missing_tables %}
+                <li><input type="checkbox" name="missing_tables" value="{{ table }}" checked> {{ table }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="results-section">
+            <h2>Changed Tables</h2>
+            {% for table_name, diff in changed_tables.items() %}
+                <div class="table-diff">
+                    <h3><input type="checkbox" name="changed_tables" value="{{ table_name }}" checked> {{ table_name }}</h3>
+                    {% if diff.new_columns %}
+                        <h4>New Columns</h4>
+                        <ul>
+                            {% for col in diff.new_columns %}
+                            <li><input type="checkbox" name="{{ table_name }}_new_columns" value="{{ col.name }}" checked> {{ col.name }} ({{ col.type }})</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if diff.missing_columns %}
+                        <h4>Missing Columns</h4>
+                        <ul>
+                            {% for col in diff.missing_columns %}
+                            <li><input type="checkbox" name="{{ table_name }}_missing_columns" value="{{ col.name }}" checked> {{ col.name }} ({{ col.type }})</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if diff.changed_columns %}
+                        <h4>Changed Columns</h4>
+                        <ul>
+                            {% for col in diff.changed_columns %}
+                            <li><input type="checkbox" name="{{ table_name }}_changed_columns" value="{{ col.column_name }}" checked> {{ col.column_name }} ({{ col.source_type }} vs {{ col.target_type }})</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <button type="submit">Generate Migration</button>
+    </form>
+
+</body>
+</html>

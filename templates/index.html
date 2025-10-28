@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Migration Toolkit</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 2em;
+        }
+        form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1em;
+        }
+        .form-section {
+            border: 1px solid #ccc;
+            padding: 1em;
+            border-radius: 5px;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5em;
+        }
+        input, select {
+            width: 100%;
+            padding: 0.5em;
+            box-sizing: border-box;
+        }
+        button {
+            grid-column: span 2;
+            padding: 1em;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Database Migration Toolkit</h1>
+    <form action="/migrate" method="post">
+        <div class="form-section">
+            <h2>Source Database</h2>
+            <label for="source_db_type">Database Type:</label>
+            <select name="source_db_type" id="source_db_type">
+                <option value="postgresql">PostgreSQL</option>
+                <option value="sqlserver">SQL Server</option>
+            </select>
+            <label for="source_user">User:</label>
+            <input type="text" name="source_user" id="source_user">
+            <label for="source_password">Password:</label>
+            <input type="password" name="source_password" id="source_password">
+            <label for="source_host">Host:</label>
+            <input type="text" name="source_host" id="source_host">
+            <label for="source_port">Port:</label>
+            <input type="text" name="source_port" id="source_port">
+            <label for="source_db_name">Database Name:</label>
+            <input type="text" name="source_db_name" id="source_db_name">
+        </div>
+        <div class="form-section">
+            <h2>Target Database</h2>
+            <label for="target_db_type">Database Type:</label>
+            <select name="target_db_type" id="target_db_type">
+                <option value="postgresql">PostgreSQL</option>
+                <option value="sqlserver">SQL Server</option>
+            </select>
+            <label for="target_user">User:</label>
+            <input type="text" name="target_user" id="target_user">
+            <label for="target_password">Password:</label>
+            <input type="password" name="target_password" id="target_password">
+            <label for="target_host">Host:</label>
+            <input type="text" name="target_host" id="target_host">
+            <label for="target_port">Port:</label>
+            <input type="text" name="target_port" id="target_port">
+            <label for="target_db_name">Database Name:</label>
+            <input type="text" name="target_db_name" id="target_db_name">
+        </div>
+        <button type="submit">Compare Schemas</button>
+    </form>
+</body>
+</html>

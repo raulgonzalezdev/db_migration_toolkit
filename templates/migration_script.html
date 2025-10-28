@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generated Migration Script</title>
+    <style>
+        body { font-family: sans-serif; }
+        textarea { width: 100%; height: 400px; }
+        .container { width: 80%; margin: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Generated Migration Script</h1>
+        <form action="/execute-migration" method="post">
+            <textarea name="sql_script">{{ sql_script }}</textarea>
+            <br>
+            <input type="submit" value="Execute Migration">
+        </form>
+    </div>
+</body>
+</html>

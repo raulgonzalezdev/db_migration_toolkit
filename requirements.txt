@@ -1,0 +1,7 @@
+sqlalchemy
+psycopg2-binary
+pyodbc
+fastapi
+uvicorn[standard]
+python-multipart
+jinja2
