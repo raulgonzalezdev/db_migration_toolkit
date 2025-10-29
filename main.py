@@ -81,7 +81,7 @@ async def compare_databases(request: Request):
         "table_differences": diff["changed_tables"]
     })
 
-@app.post("/get-schema-objects", response_class=HTMLResponse)
+@app.post("/get-schema-objects", response_class=JSONResponse)
 async def get_schema_objects(
     request: Request,
     db_type: str = Form(...),
@@ -99,24 +99,16 @@ async def get_schema_objects(
         "port": port,
         "user": user,
         "password": password,
-        "dbname": db_name,
+        "dbname": db_name
     }
-
-    # Close existing connection if any
-    if db_source in comparison_data and comparison_data[db_source].get('conn'):
-        try:
-            comparison_data[db_source]['conn'].close()
-        except Exception:
-            pass  # Ignore errors on closing
-
     try:
         if db_type == 'postgresql':
             conn = psycopg2.connect(**conn_details)
         elif db_type == 'sqlserver':
-            conn_str = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={host},{port};DATABASE={db_name};UID={user};PWD={password}'
+            conn_str = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={host};PORT={port};DATABASE={db_name};UID={user};PWD={password}'
             conn = pyodbc.connect(conn_str, autocommit=False)
         else:
-            return HTMLResponse(content=f"<p>Unsupported database type: {db_type}</p>", status_code=400)
+            return JSONResponse(content={"error": f"Unsupported database type: {db_type}"}, status_code=400)
 
         comparison_data[db_source] = {
             'conn': conn,
@@ -125,15 +117,16 @@ async def get_schema_objects(
             'schema': schema
         }
         
-        schema_data = extract_schema(host, port, user, password, db_name, schema)
+        schema_data = extract_schema(conn, db_type, schema=schema)
         schema_html = templates.TemplateResponse("schema_objects.html", {
             "request": request, 
             "schema_data": schema_data,
             "views": schema_data.get('views', {}),
             "functions": schema_data.get('functions', {})
         }).body.decode("utf-8")
-        return {"html": schema_html, "schemas": schema_data.get('schemas', [])}
+        return JSONResponse(content={"html": schema_html, "schemas": schema_data.get('schemas', [])})
     except Exception as e:
+        print(f"Database connection failed: {e}")
         return JSONResponse(content={"error": f"Error connecting to the database: {e}"}, status_code=500)
 
 

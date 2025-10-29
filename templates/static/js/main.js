@@ -31,11 +31,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 body: formData
             });
 
+            const responseText = await response.text();
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+                try {
+                    const errorData = JSON.parse(responseText);
+                    throw new Error(errorData.error || `Connection failed with status: ${response.status}`);
+                } catch(e) {
+                    throw new Error(`Connection failed with status: ${response.status}: ${responseText}`);
+                }
             }
 
-            const data = await response.json();
+            const data = JSON.parse(responseText);
 
             const connectionDetailsDiv = document.getElementById(`${dbSource}-connection-details`);
             const schemaObjectsDiv = document.getElementById(`${dbSource}-schema-objects`);
@@ -56,6 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
             connectionDetailsDiv.classList.remove('hidden');
 
             schemaObjectsDiv.innerHTML = data.html;
+            initializeTreeView();
 
             const schemaSelect = document.getElementById('query_schema');
             if (data.schemas) {
@@ -70,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         } catch (error) {
             console.error('Error:', error);
-            alert('An error occurred while connecting to the database.');
+            alert(error.message);
         } finally {
             connectionModal.classList.add('hidden');
         }
